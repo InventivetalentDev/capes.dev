@@ -98,8 +98,8 @@ function loadPopularCapes(type, offset) {
 
             status.text("Showing " + NUMBER_FORMAT.format(count) + " of " + NUMBER_FORMAT.format(data.total) + " capes");
             let isLastPage = count >= data.total || data.capes.length === 0;
-            // Hiding the focused button would send keyboard users back to the top of the page
-            if (isLastPage && more.is(":focus")) {
+            // The new capes push the focused button off screen, or it gets hidden on the last page
+            if (more.is(":focus")) {
                 let next = grid.children().get(Math.min(offset, count - 1));
                 next.tabIndex = -1;
                 next.focus({ preventScroll: true });
