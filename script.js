@@ -56,7 +56,7 @@ function getCurrentPlayer() {
 
     let url = new URL(location);
     if (url.hash.length > 3) return url.hash.substr(1);
-    if (url.pathname.length > 3) return url.pathname.substr(1);
+    if (url.pathname.length > 1) return url.pathname.substr(1);
     return url.searchParams.get("query") || url.searchParams.get("q");
 }
 
@@ -147,7 +147,9 @@ function showPopularCapes() {
 
     // Still busy if a search interrupted it
     let grid = $("#popular-grid");
-    if (grid.is(":empty") || grid.attr("aria-busy") === "true") loadPopularCapes(popularType, 0);
+    if (grid.is(":empty") || grid.attr("aria-busy") === "true") {
+        loadPopularCapes(popularType, grid.hasClass("replacing") ? 0 : grid.children().length);
+    }
 }
 
 function markPopularType() {
