@@ -74,8 +74,8 @@ function loadPopularCapes(type, offset) {
     markPopularType();
 
     let grid = $("#popular-grid").attr("aria-busy", true).toggleClass("replacing", offset === 0);
-    let status = $("#popular-status").text("Loading capes...");
-    let more = $("#popular-more");
+    let status = $("#popular-status").text("Loading " + type + " capes...");
+    let more = $("#popular-more").text("Loading...").attr("aria-disabled", true);
 
     popularRequest = $.ajax("https://api.capes.dev/popular/" + encodeURIComponent(type), { data: { limit: POPULAR_PAGE_SIZE, offset } })
         .done(data => {
@@ -99,8 +99,12 @@ function loadPopularCapes(type, offset) {
             status.text("Showing " + NUMBER_FORMAT.format(count) + " of " + NUMBER_FORMAT.format(data.total) + " capes");
             let isLastPage = count >= data.total || data.capes.length === 0;
             // Hiding the focused button would send keyboard users back to the top of the page
-            if (isLastPage && more.is(":focus")) status.focus();
-            more.text("Load more").toggle(!isLastPage);
+            if (isLastPage && more.is(":focus")) {
+                let next = grid.children().get(Math.min(offset, count - 1));
+                next.tabIndex = -1;
+                next.focus({ preventScroll: true });
+            }
+            more.text("Load more").attr("aria-disabled", false).toggle(!isLastPage);
             $("#popular-capes").show();
         })
         .fail(err => {
@@ -110,7 +114,7 @@ function loadPopularCapes(type, offset) {
             grid.attr("aria-busy", false).removeClass("replacing");
             if (offset === 0) grid.empty();
             status.text("Couldn't load capes.");
-            more.text("Try again").show();
+            more.text(offset === 0 ? "Try again" : "Couldn't load more. Try again").attr("aria-disabled", false).show();
         });
 }
 
