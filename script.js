@@ -114,7 +114,7 @@ function loadPopularCapes(type, offset) {
             grid.attr("aria-busy", false).removeClass("replacing");
             if (offset === 0) grid.empty();
             status.text("Couldn't load capes.");
-            more.text(offset === 0 ? "Try again" : "Couldn't load more. Try again").attr("aria-disabled", false).show();
+            more.text(offset === 0 ? "Try again" : "Couldn't load. Try again").attr("aria-disabled", false).show();
         });
 }
 
