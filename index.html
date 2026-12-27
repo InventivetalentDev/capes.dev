@@ -31,7 +31,7 @@
         <div class="container">
             <br/>
             <br/>
-            <h1 class="header center grey-text">capes.dev</h1>
+            <h1 class="header center"><a href="/" class="home-link grey-text">capes.dev</a></h1>
             <h4 class="header center grey-text text-darken-1">Minecraft Capes API, History & CDN</h4>
             <br/>
             <div class="row center">
@@ -51,6 +51,9 @@
                                         </div>
                                     </div>
                                 </form>
+                            </div>
+                            <div class="row" id="back-to-popular" style="display: none;">
+                                <a href="/" class="home-link btn teal darken-3">&larr; Popular capes</a>
                             </div>
                             <div class="row" id="messages-container">
                                 <div class="col s6 offset-s3">
@@ -80,7 +83,7 @@
                                 <!-- Generated capes when searching -->
                             </div>
                             <div id="popular-capes" style="display: none;">
-                                <h5>Popular capes</h5>
+                                <h5 id="popular-title" tabindex="-1">Popular capes</h5>
                                 <p>Player counts include everyone ever recorded with a cape, not only players wearing it now.</p>
                                 <div id="popular-types" role="group" aria-label="Cape type"></div>
                                 <p id="popular-status" role="status"></p>
