@@ -31,3 +31,51 @@
 #cape-load-link {
     font-size: min(3vw, 1rem);
 }
+
+#popular-types {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0 24px;
+}
+
+#popular-types .btn, #popular-more {
+    text-transform: none;
+}
+
+#popular-capes .btn:focus-visible, #popular-status:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+#popular-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+#popular-grid.replacing {
+    opacity: 0.5;
+}
+
+#popular-grid .popular-cape > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 10 / 16;
+    margin-bottom: 8px;
+    box-shadow: black 2px 2px 10px;
+}
+
+@media only screen and (min-width: 601px) {
+    #popular-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+    }
+}
+
+@media only screen and (min-width: 993px) {
+    #popular-grid {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}

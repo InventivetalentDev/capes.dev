@@ -10,6 +10,10 @@ const TYPE_LINKS = {
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 
+const POPULAR_PAGE_SIZE = 24;
+let popularType = "minecraft";
+let popularRequest = null;
+
 $("#cape-search-form").on("submit", e => {
     e.preventDefault();
 
@@ -41,6 +45,8 @@ $(document).ready(() => {
     if (player) {
         $("#player-input").val(player);
         loadCapes(player);
+    } else {
+        loadPopularCapes(popularType, 0);
     }
 
     $("#player-input").focus();
@@ -52,7 +58,84 @@ $(document).ready(() => {
         });
 })
 
+$("#popular-types").on("click", "button", e => {
+    let type = $(e.currentTarget).text();
+    if (type !== popularType) loadPopularCapes(type, 0);
+});
+
+$("#popular-more").on("click", () => {
+    if (popularRequest) return;
+    loadPopularCapes(popularType, $("#popular-grid").children().length);
+});
+
+function loadPopularCapes(type, offset) {
+    if (popularRequest) popularRequest.abort();
+    popularType = type;
+    markPopularType();
+
+    let grid = $("#popular-grid").attr("aria-busy", true).toggleClass("replacing", offset === 0);
+    let status = $("#popular-status").text("Loading capes...");
+    let more = $("#popular-more");
+
+    popularRequest = $.ajax("https://api.capes.dev/popular/" + encodeURIComponent(type), { data: { limit: POPULAR_PAGE_SIZE, offset } })
+        .done(data => {
+            popularRequest = null;
+            grid.attr("aria-busy", false).removeClass("replacing");
+            if (offset === 0) grid.empty();
+            data.capes.forEach(cape => grid.append(createPopularCape(cape)));
+
+            let count = grid.children().length;
+            if (count === 0) {
+                $("#popular-capes").hide();
+                return;
+            }
+            if ($("#popular-types").is(":empty")) {
+                Object.keys(data.types).forEach(type => {
+                    $('<button type="button" class="btn"></button>').text(type).appendTo("#popular-types");
+                });
+                markPopularType();
+            }
+
+            status.text("Showing " + NUMBER_FORMAT.format(count) + " of " + NUMBER_FORMAT.format(data.total) + " capes");
+            let isLastPage = count >= data.total || data.capes.length === 0;
+            // Hiding the focused button would send keyboard users back to the top of the page
+            if (isLastPage && more.is(":focus")) status.focus();
+            more.text("Load more").toggle(!isLastPage);
+            $("#popular-capes").show();
+        })
+        .fail(err => {
+            if (err.statusText === "abort") return;
+            console.warn(err);
+            popularRequest = null;
+            grid.attr("aria-busy", false).removeClass("replacing");
+            if (offset === 0) grid.empty();
+            status.text("Couldn't load capes.");
+            more.text("Try again").show();
+        });
+}
+
+function markPopularType() {
+    $("#popular-types button").each((i, button) => {
+        let selected = $(button).text() === popularType;
+        $(button).attr("aria-pressed", selected).toggleClass("teal darken-3", selected).toggleClass("grey darken-2", !selected);
+    });
+}
+
+function createPopularCape(cape) {
+    // loading has to be set before src, or the browser fetches the image right away
+    let image = $("<img>")
+        .attr("loading", "lazy")
+        .attr("alt", cape.type + " cape")
+        .css("image-rendering", cape.height < 100 ? "pixelated" : "")
+        .attr("src", cape.animated ? cape.imageUrls.animated.front : cape.imageUrls.still.front);
+    let players = $("<span></span>").text(NUMBER_FORMAT.format(cape.players) + (cape.players === 1 ? " player" : " players"));
+    return $('<div class="popular-cape"></div>').append(image, players);
+}
+
 function loadCapes(player) {
+    if (popularRequest) popularRequest.abort();
+    $("#popular-capes").hide();
+
     $(".username").text(player);
     $("#cape-load-link").attr("href", "https://api.capes.dev/load/" + player.trim())
     $("#api-load-info").hide();
