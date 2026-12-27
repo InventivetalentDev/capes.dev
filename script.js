@@ -12,6 +12,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat();
 
 const POPULAR_PAGE_SIZE = 24;
 let popularType = "minecraft";
+let popularTotal = 0;
 let popularRequest = null;
 let capesRequest = null;
 
@@ -20,10 +21,12 @@ $("#cape-search-form").on("submit", e => {
 
     let player = $("#player-input").val().trim();
     if (player.length < 1 || player.length > 36) return;
+    // Browsers resolve these as relative paths
+    if (player === "." || player === "..") return;
 
     $.ajax("https://capes.dev/" + encodeURIComponent(player) + "?q=" + encodeURIComponent(player));
     // Searching for the same player again shouldn't need another click on back
-    if (player !== getCurrentPlayer()) {
+    if (!isSamePlayer(player, getCurrentPlayer())) {
         history.pushState({ player }, "", "/" + encodeURIComponent(player));
     }
     loadCapes(player);
@@ -50,6 +53,12 @@ $(window).on("popstate", () => {
         showPopularCapes();
     }
 });
+
+// The API ignores case and dashes as well
+function isSamePlayer(a, b) {
+    let normalize = player => player.replace(/-/g, "").toLowerCase();
+    return !!a && !!b && normalize(a) === normalize(b);
+}
 
 function getCurrentPlayer() {
     if (history.state && history.state.player) return history.state.player;
@@ -88,24 +97,37 @@ $("#popular-more").on("click", () => {
     loadPopularCapes(popularType, $("#popular-grid").children().length);
 });
 
-function loadPopularCapes(type, offset) {
+/**
+ * @param reload replaces the loaded capes with a new copy that also has the next page
+ */
+function loadPopularCapes(type, offset, reload = false) {
     if (popularRequest) popularRequest.abort();
     popularType = type;
     markPopularType();
 
-    let grid = $("#popular-grid").attr("aria-busy", true).toggleClass("replacing", offset === 0);
+    let replacing = offset === 0;
+    let grid = $("#popular-grid").attr("aria-busy", true).toggleClass("replacing", replacing);
     let status = $("#popular-status").text("Loading " + type + " capes...");
     let more = $("#popular-more").text("Loading...").attr("aria-disabled", true);
 
-    popularRequest = $.ajax("https://api.capes.dev/popular/" + encodeURIComponent(type), { data: { limit: POPULAR_PAGE_SIZE, offset } })
+    let page = reload ? { limit: offset + POPULAR_PAGE_SIZE, offset: 0 } : { limit: POPULAR_PAGE_SIZE, offset };
+    // A cached response could be from before the list changed
+    popularRequest = $.ajax("https://api.capes.dev/popular/" + encodeURIComponent(type), { data: page, cache: !reload })
         .done(data => {
             popularRequest = null;
+            // The list changed since the first page was loaded, so this page could skip or repeat capes
+            if (!replacing && !reload && data.total !== popularTotal) {
+                loadPopularCapes(type, offset, true);
+                return;
+            }
+            popularTotal = data.total;
+
             grid.attr("aria-busy", false).removeClass("replacing");
-            if (offset === 0) grid.empty();
+            if (replacing || reload) grid.empty();
             data.capes.forEach(cape => grid.append(createPopularCape(cape)));
 
             let count = grid.children().length;
-            if (count === 0) {
+            if (Object.keys(data.types).length === 0) {
                 $("#popular-capes").hide();
                 return;
             }
@@ -120,7 +142,7 @@ function loadPopularCapes(type, offset) {
             let isLastPage = count >= data.total || data.capes.length === 0;
             // The new capes push the focused button off screen, or it gets hidden on the last page
             if (more.is(":focus")) {
-                let next = grid.children().get(Math.min(offset, count - 1));
+                let next = grid.children().get(Math.min(offset, count - 1)) || $("#popular-title").get(0);
                 next.tabIndex = -1;
                 next.focus({ preventScroll: true });
             }
@@ -132,9 +154,9 @@ function loadPopularCapes(type, offset) {
             console.warn(err);
             popularRequest = null;
             grid.attr("aria-busy", false).removeClass("replacing");
-            if (offset === 0) grid.empty();
+            if (replacing) grid.empty();
             status.text("Couldn't load capes.");
-            more.text(offset === 0 ? "Try again" : "Couldn't load. Try again").attr("aria-disabled", false).show();
+            more.text(replacing ? "Try again" : "Couldn't load. Try again").attr("aria-disabled", false).show();
         });
 }
 
