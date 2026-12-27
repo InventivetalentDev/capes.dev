@@ -40,7 +40,7 @@
     margin: 16px 0;
 }
 
-#popular-types .btn, #popular-more {
+#popular-types .btn, #popular-more, #back-to-popular .btn {
     text-transform: none;
 }
 
@@ -52,9 +52,13 @@
     margin-top: 24px;
 }
 
-#popular-capes .btn:focus-visible, .popular-cape:focus-visible {
+#popular-capes .btn:focus-visible, .popular-cape:focus-visible, .home-link:focus-visible {
     outline: 2px solid white;
     outline-offset: 2px;
+}
+
+#popular-title {
+    outline: none;
 }
 
 #popular-grid {

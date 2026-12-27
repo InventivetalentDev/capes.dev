@@ -13,35 +13,55 @@ const NUMBER_FORMAT = new Intl.NumberFormat();
 const POPULAR_PAGE_SIZE = 24;
 let popularType = "minecraft";
 let popularRequest = null;
+let capesRequest = null;
 
 $("#cape-search-form").on("submit", e => {
     e.preventDefault();
 
-    let player = $("#player-input").val();
+    let player = $("#player-input").val().trim();
     if (player.length < 1 || player.length > 36) return;
 
-    $("#capes-container").empty();
-    $(".message").hide();
-
-    $("#message-loading").show();
-
-    $.ajax("https://capes.dev/" + encodeURIComponent(player.trim()) + "?q=" + encodeURIComponent(player.trim()));
+    $.ajax("https://capes.dev/" + encodeURIComponent(player) + "?q=" + encodeURIComponent(player));
+    // Searching for the same player again shouldn't need another click on back
+    if (player !== getCurrentPlayer()) {
+        history.pushState({ player }, "", "/" + encodeURIComponent(player));
+    }
     loadCapes(player);
 });
 
-$(document).ready(() => {
-    let url = new URL(location);
+$(".home-link").on("click", e => {
+    // Let the browser open new tabs and windows
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (!getCurrentPlayer()) return;
 
-    let player;
-    if (url.hash.length > 3) {
-        player = url.hash.substr(1);
-    } else if (url.pathname.length > 3) {
-        player = url.pathname.substr(1);
-    } else if (url.searchParams.has("query")) {
-        player = url.searchParams.get("query");
-    } else if (url.searchParams.has("q")) {
-        player = url.searchParams.get("q");
+    history.pushState(null, "", "/");
+    showPopularCapes();
+    // The clicked link may be hidden now
+    $("#popular-title").trigger("focus");
+});
+
+$(window).on("popstate", () => {
+    let player = getCurrentPlayer();
+    $("#player-input").val(player || "");
+    if (player) {
+        loadCapes(player);
+    } else {
+        showPopularCapes();
     }
+});
+
+function getCurrentPlayer() {
+    if (history.state && history.state.player) return history.state.player;
+
+    let url = new URL(location);
+    if (url.hash.length > 3) return url.hash.substr(1);
+    if (url.pathname.length > 3) return url.pathname.substr(1);
+    return url.searchParams.get("query") || url.searchParams.get("q");
+}
+
+$(document).ready(() => {
+    let player = getCurrentPlayer();
     if (player) {
         $("#player-input").val(player);
         loadCapes(player);
@@ -118,6 +138,18 @@ function loadPopularCapes(type, offset) {
         });
 }
 
+function showPopularCapes() {
+    if (capesRequest) capesRequest.abort();
+    clearCapes();
+    $("#player-input").val("");
+    $("#back-to-popular").hide();
+    $("#popular-capes").show();
+
+    // Still busy if a search interrupted it
+    let grid = $("#popular-grid");
+    if (grid.is(":empty") || grid.attr("aria-busy") === "true") loadPopularCapes(popularType, 0);
+}
+
 function markPopularType() {
     $("#popular-types button").each((i, button) => {
         let selected = $(button).text() === popularType;
@@ -136,15 +168,24 @@ function createPopularCape(cape) {
     return $('<div class="popular-cape"></div>').append(image, players);
 }
 
+function clearCapes() {
+    $("#capes-container").empty();
+    $(".message").hide();
+    $("#api-load-info").hide();
+    $("#player-avatar").hide();
+}
+
 function loadCapes(player) {
     if (popularRequest) popularRequest.abort();
+    if (capesRequest) capesRequest.abort();
     $("#popular-capes").hide();
+    clearCapes();
+    $("#back-to-popular").show();
+    $("#message-loading").show();
 
     $(".username").text(player);
     $("#cape-load-link").attr("href", "https://api.capes.dev/load/" + player.trim())
-    $("#api-load-info").hide();
-    $("#player-avatar").hide();
-    $.ajax("https://api.capes.dev/load/" + player.trim())
+    capesRequest = $.ajax("https://api.capes.dev/load/" + player.trim())
         .done(data => {
             console.log(data);
             $(".message").hide();
@@ -162,8 +203,6 @@ function loadCapes(player) {
                         '  <span class="cape-type">' + link + '</span>' +
                         '</div>');
 
-                    history.pushState({ player }, '', '/' + player);
-
                     $('#title').attr('content', player + "'s Minecraft capes - capes.dev - Minecraft Capes API, History & CDN")
                     $('#description').attr('content', player + "'s Minecraft capes | Minecraft Capes API, History & CDN");
                 }
@@ -176,6 +215,7 @@ function loadCapes(player) {
             }
         })
         .fail(err => {
+            if (err.statusText === "abort") return;
             console.warn(err);
             $(".message").hide();
             if (err.status === 404) {
